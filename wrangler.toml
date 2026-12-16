@@ -1,0 +1,9 @@
+name = "cuidado-pessoal"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+# Registos, perfis, fotos e inventário de cada código de sincronização
+[[kv_namespaces]]
+binding = "DATA"
+id = "3d7ffeff50a440689c859a2347ce18dd"
