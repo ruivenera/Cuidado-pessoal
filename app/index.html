@@ -276,7 +276,7 @@ function profiles(){const l=(DOCS.profiles&&DOCS.profiles.list)||[];const hasRui
  return (owner!==false&&!hasRui?[{id:"rui",name:"Rui"}]:[]).concat(l)}
 function norm(j,pid){const P={};(j.products||[]).forEach((p,i)=>{let id=String(p.id||"").toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,24)||"p"+i;while(P[id])id+="x";p._id=id;P[id]={n:String(p.n||"Produto").slice(0,90),c:String(p.c||"").slice(0,40),r:String(p.r||"").slice(0,200),s:""}});
  const map={};(j.products||[]).forEach(p=>{map[String(p.id||"")]=p._id;map[p._id]=p._id});
- const st=a=>(Array.isArray(a)?a:[]).map((s,i)=>({k:"s"+i,p:(s.p||[]).map(x=>map[x]).filter(x=>x&&P[x]),opt:map[s.opt]})).filter(s=>s.p.length);
+ const st=a=>(Array.isArray(a)?a:[]).map((s,i)=>({k:"s"+i,p:(s.p||[]).map(x=>map[x]).filter(x=>x&&P[x]),opt:map[s.opt],o:!!s.o})).filter(s=>s.p.length);
  const PM={};for(let d=0;d<7;d++){const x=(j.pm||{})[d]||(j.pm||{})[String(d)]||{};PM[d]={t:String(x.t||"Noite").slice(0,40),a:!!x.a,s:st(x.s),note:x.note?String(x.note).slice(0,120):""}}
  return{id:pid,name:String(j.name||"Perfil").slice(0,30),skin:String(j.skin||"").slice(0,200),P,AM:st(j.am),AMD:(()=>{const o={};for(let d=0;d<7;d++){const x=(j.amd||{})[d]||(j.amd||{})[String(d)];if(Array.isArray(x)&&x.length){const s=st(x);if(s.length)o[d]=s}}return o})(),PM,rules:(Array.isArray(j.rules)?j.rules:[]).map(x=>String(x).slice(0,140)).slice(0,8),src:String(j.src||"")}}
 function routine(pid){if(pid==="rui")return RUI;const d=DOCS["p-"+pid+"-routine"];return d&&d.r?norm(d.r,pid):null}
@@ -292,7 +292,7 @@ const lk=k=>pre(R.id)+"log-"+k;
 const day=k=>DOCS[lk(k)]||(DOCS[lk(k)]={date:k,am:{},pm:{}});
 const amFor=dw=>R.AMD&&R.AMD[dw]?R.AMD[dw]:R.AM;
 const stepsFor=(p,dw,k)=>(p==="am"?amFor(dw):(R.PM[dw]||{s:[]}).s).filter(s=>!s.since||!k||k>=s.since);
-const complete=(k,p)=>{const d=DOCS[lk(k)];if(!d)return 0;const s=stepsFor(p,new Date(k+"T12:00").getDay(),k);if(!s.length)return 2;const n=s.filter(x=>d[p]&&d[p][x.k]).length;return n===s.length?2:n?1:0};
+const complete=(k,p)=>{const d=DOCS[lk(k)];if(!d)return 0;const s=stepsFor(p,new Date(k+"T12:00").getDay(),k);const req=s.filter(x=>!x.o);if(!req.length)return 2;const n=req.filter(x=>d[p]&&d[p][x.k]).length;return n===req.length?2:n?1:0};
 function lastOil(){for(let i=0;i<120;i++){const d=new Date(now);d.setDate(d.getDate()-i);const L=DOCS[lk(ymd(d))];if(L&&L.oil)return ymd(d)}return null}
 function clayThisWeek(){for(let i=0;i<7;i++){const d=new Date(now);d.setDate(d.getDate()-i);const L=DOCS[lk(ymd(d))];if(L&&L.clay)return ymd(d)}return null}
 function streak(){let n=0;const d=new Date(now);const ok=k=>DOCS[lk(k)]&&complete(k,"am")===2&&complete(k,"pm")===2;if(!ok(TODAY))d.setDate(d.getDate()-1);while(ok(ymd(d))&&n<999){n++;d.setDate(d.getDate()-1)}return n}
@@ -314,7 +314,7 @@ function renderHoje(){
   const pr=R.P[ch],ok=!!done[st.k];
   const chips=st.p.length>1?`<div class="chips">${st.p.map(id=>`<button class="chip${id===ch?" on":""}${id==="vitc"&&afterRet()&&part==="am"?" bad":""}" data-pick="${st.k}" data-id="${id}">${esc(R.P[id].n.split(" ").slice(0,3).join(" "))}</button>`).join("")}</div>`:"";
   const opt=st.opt&&R.P[st.opt]?`<p class="why" style="margin-top:6px">Antes (opcional): <b>${esc(R.P[st.opt].n)}</b>${R.builtin?" se usaste SPF ou suaste":""}.</p>`:"";
-  return `<li class="step${ok?" done":""}"><div class="ph"><img src="${img(ch)}" alt=""><span class="tick">✓</span></div><div><div class="n">Passo ${i+1}${pr.c?" · "+esc(pr.c):""}</div><h3>${esc(pr.n)}</h3>${(()=>{const b=badges(ch);return b&&inv(ch).s!=="Em stock"||expiry(ch)&&expiry(ch).left<=30?`<div style="margin:2px 0 4px">${b}</div>`:""})()}${pr.r?`<p class="why">${esc(pr.r)}</p>`:""}${opt}${chips}<button class="doit" data-k="${st.k}" data-id="${ch}">${ok?"Feito ✓":"Feito"}</button></div></li>`}).join("");
+  return `<li class="step${ok?" done":""}"><div class="ph"><img src="${img(ch)}" alt=""><span class="tick">✓</span></div><div><div class="n">Passo ${i+1}${pr.c?" · "+esc(pr.c):""}${st.o?" · <b style=\"color:var(--cor)\">opcional</b>":""}</div><h3>${esc(pr.n)}</h3>${(()=>{const b=badges(ch);return b&&inv(ch).s!=="Em stock"||expiry(ch)&&expiry(ch).left<=30?`<div style="margin:2px 0 4px">${b}</div>`:""})()}${pr.r?`<p class="why">${esc(pr.r)}</p>`:""}${opt}${chips}<button class="doit" data-k="${st.k}" data-id="${ch}">${ok?"Feito ✓":"Feito"}</button></div></li>`}).join("");
  let ex="";
  if(R.builtin&&part==="am")ex=`<li class="step extra"><div class="ph"><img src="${img("sun")}" alt=""></div><div><div class="n">Durante o dia</div><h3>Reaplicar SPF</h3><p class="why">Stick SPF (tipo Abib Quick Sunstick) a cada 2–3 h ao sol ou se suares na patrulha.</p></div></li>`;
  else if(part==="pm"&&plan.clay){const c=clayThisWeek(),ok=d.clay;
@@ -323,8 +323,8 @@ function renderHoje(){
   ex+=`<li class="step extra${ok?" done":""}"><div class="ph"><img src="${img("oil")}" alt=""><span class="tick">✓</span></div><div><div class="n">Cabelo · de 3 em 3 dias</div><h3>Óleo Kérastase Elixir Ultime</h3><p class="why">${ok?"Feito hoje. Próximo daqui a 3 dias.":due?(last?"Toca hoje (último há "+since+" dias).":"Toca hoje.")+" Nos comprimentos e na barba, depois de o minoxidil secar.":"Não toca hoje: próximo daqui a "+(3-since)+" dia"+(3-since>1?"s":"")+"."}</p>${ok||due?`<button class="doit" data-oil="1">${ok?"Feito ✓":"Feito"}</button>`:""}</div></li>`}
  const empty=!plan.s.length?`<li class="off">Sem passos para ${part==="am"?"a manhã":"esta noite"}. ${R.builtin?"":"Edita a rotina em Perfil."}</li>`:"";
  $("#steps").innerHTML=rows+ex+empty;
- const n=plan.s.filter(x=>done[x.k]).length,T=plan.s.length||1;
- $("#arc").style.strokeDashoffset=169.6*(1-n/T);$("#pct").textContent=n+"/"+plan.s.length;
+ const rq=plan.s.filter(x=>!x.o),n=rq.filter(x=>done[x.k]).length,T=rq.length||1;
+ $("#arc").style.strokeDashoffset=169.6*(1-n/T);$("#pct").textContent=n+"/"+rq.length;
  $("#streak").textContent=streak();
 }
 function renderSemana(){
@@ -383,7 +383,7 @@ function openCode(){sheet(`<h2 style="font-size:24px">Outro código</h2><p class
 function openImpData(){sheet(`<h2 style="font-size:24px">Importar dados</h2><p class="muted" style="font-size:14px">Na versão do Claude: Perfis → Copiar dados. Depois cola aqui.</p><form id="impD" class="imp"><textarea id="impT" rows="6" placeholder="Cola aqui…"></textarea><p class="muted" id="impSt" style="margin:0;font-size:14px"></p><div class="btns"><button class="btn">Importar</button><button class="btn ghost" type="button" data-close>Cancelar</button></div></form>`)}
 let draft=null,rimg=null;
 function openImport(edit){draft=null;rimg=null;const r=edit?R:null;
- sheet(`<h2 style="font-size:24px">${edit?"Editar rotina":"Novo perfil"}</h2><p class="muted" style="font-size:14px;margin:6px 0 12px">${sample?"Cola a rotina como a tens (notas, Notion, mensagem) ou anexa um print. ":""}${sample?"A IA organiza em manhã, noites da semana e produtos.":"Escreve uma secção por linha, com os passos separados por “>” e alternativas com “ou”. Exemplo:<br><b>Manhã:</b> Gel de limpeza > Tónico > Sérum vitamina C ou Niacinamida > Hidratante > SPF<br><b>Noite:</b> Óleo de limpeza > Gel de limpeza > Hidratante<br><b>Quarta:</b> Gel de limpeza > Retinol > Hidratante<br><b>Manhã de sábado:</b> Gel de limpeza > Hidratante > SPF<br><br>“Manhã” e “Noite” valem para todos os dias. “Segunda:” muda só a noite de segunda; “Manhã de segunda:” muda só a manhã de segunda."}<br>Depois podes pôr fotos aos produtos.</p>
+ sheet(`<h2 style="font-size:24px">${edit?"Editar rotina":"Novo perfil"}</h2><p class="muted" style="font-size:14px;margin:6px 0 12px">${sample?"Cola a rotina como a tens (notas, Notion, mensagem) ou anexa um print. ":""}${sample?"A IA organiza em manhã, noites da semana e produtos.":"Escreve uma secção por linha, com os passos separados por “>” e alternativas com “ou”. Exemplo:<br><b>Manhã:</b> Gel de limpeza > Tónico > Sérum vitamina C ou Niacinamida > Hidratante > SPF<br><b>Noite:</b> Óleo de limpeza > Gel de limpeza > Hidratante<br><b>Quarta:</b> Gel de limpeza > Retinol > Hidratante<br><b>Manhã de sábado:</b> Gel de limpeza > Hidratante > SPF<br><br>Um passo que nem sempre fazes leva “(opcional)” à frente, ex.: Sérum vitamina C (opcional). Não conta para completar o dia.<br>“Manhã” e “Noite” valem para todos os dias. “Segunda:” muda só a noite de segunda; “Manhã de segunda:” muda só a manhã de segunda."}<br>Depois podes pôr fotos aos produtos.</p>
  <form id="imp" class="imp"><label>Nome<input id="iName" required maxlength="30" value="${esc(r?r.name:"")}" placeholder="Ex.: Wadilla"></label>
  <label>Pele e objetivos<input id="iSkin" maxlength="200" value="${esc(r?r.skin:"")}" placeholder="Ex.: mista, sensível, manchas"></label>
  <label>Rotina<textarea id="iSrc" rows="9" placeholder="Manhã: Gel de limpeza > Tónico > Hidratante > SPF&#10;Noite: Gel de limpeza > Sérum > Hidratante&#10;Quarta: Gel de limpeza > Retinol > Hidratante">${esc(r?r.src:"")}</textarea></label>
@@ -397,7 +397,7 @@ function parseLocal(src){
  const sec={},prods=[],idx={};let cur=null;
  const cat=n=>{const s=n.toLowerCase();return /óleo de limpeza|oil cleanser|balm|bálsamo/.test(s)?"Óleo de limpeza":/limp|cleans|gel de lav|espuma/.test(s)?"Limpeza":/t[óo]nico|toner/.test(s)?"Tónico":/spf|solar|sun/.test(s)?"Protetor solar":/olhos|eye/.test(s)?"Contorno de olhos":/retin|adapal/.test(s)?"Ativo · Retinol":/\bbha\b|salic/.test(s)?"Ativo · BHA":/\baha\b|glic|l[áa]ctic|pha\b/.test(s)?"Ativo · AHA":/m[áa]scara|mask/.test(s)?"Máscara":/ess[êe]ncia|essence/.test(s)?"Essência":/s[ée]rum|ampol|ampoule/.test(s)?"Sérum":/creme|cream|hidrat|lo[çc][ãa]o|lotion|gel/.test(s)?"Hidratante":""};
  const pid=n=>{const k=n.toLowerCase();if(idx[k])return idx[k];let id=k.normalize("NFD").replace(/[^a-z0-9]+/g,"").slice(0,20)||"p";while(prods.some(p=>p.id===id))id+="x";prods.push({id,n,c:cat(n),r:""});return idx[k]=id};
- const steps=txt=>txt.split(/\s*(?:>|→|->|;|\n)\s*/).map(x=>x.replace(/^\s*(?:\d+[.)]|[-•*])\s*/,"").trim()).filter(Boolean).map(x=>({p:x.split(/\s+(?:ou|or)\s+|\s*\/\s*/i).map(s=>s.trim()).filter(Boolean).map(pid)}));
+ const steps=txt=>txt.split(/\s*(?:>|→|->|;|\n)\s*/).map(x=>x.replace(/^\s*(?:\d+[.)]|[-•*])\s*/,"").trim()).filter(Boolean).map(x=>{const o=/\(\s*opcional\s*\)|^opcional\s*[:\-]?\s*/i.test(x);x=x.replace(/\s*\(\s*opcional\s*\)\s*/ig," ").replace(/^opcional\s*[:\-]?\s*/i,"").trim();return{o,p:x.split(/\s+(?:ou|or)\s+|\s*\/\s*/i).map(s=>s.trim()).filter(Boolean).map(pid)}});
  const dayOf=h=>{const m=h.match(/domingo|segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado/);return m?DAYS[m[0]]:null};
  for(const raw of src.split(/\n/)){const line=raw.trim();if(!line)continue;
   const c=line.search(/[:–]/);let key=null,rest=line;
@@ -417,7 +417,7 @@ async function parse(){const name=$("#iName").value.trim(),skin=$("#iSkin").valu
  $("#iGo").disabled=true;$("#iSt").textContent="A organizar a rotina…";
  const prompt=`Converte esta rotina de skincare em JSON. Responde só com JSON, nesta forma:
 {"products":[{"id":"slug curto a-z0-9","n":"nome do produto como escrito","c":"categoria curta em português de Portugal (Limpeza, Óleo de limpeza, Tónico, Sérum, Essência, Ampola, Hidratante, Protetor solar, Ativo · BHA, Ativo · AHA, Ativo · Retinol, Contorno de olhos, Máscara…)","r":"para que serve, 1 frase curta em português de Portugal"}],
-"am":[{"p":["id"],"opt":"id opcional a fazer antes deste passo"}],
+"am":[{"p":["id"],"opt":"id opcional a fazer antes deste passo","o":true se o passo for opcional (\"nem sempre\", \"às vezes\", \"opcional\")}],
 "amd":{"6":[{"p":["id"]}]} (só os dias em que a manhã é diferente da habitual; omite se for sempre igual),
 "pm":{"0":{"t":"tema curto da noite","a":true,"s":[{"p":["id"]}],"note":"nota curta ou vazio"},"1":{…},"2":{…},"3":{…},"4":{…},"5":{…},"6":{…}},
 "rules":["regras curtas que a pessoa escreveu"]}
@@ -430,7 +430,7 @@ ${src||"(ver imagem)"}`;
   if(!Object.keys(r.P).length)throw 0;
   draft=j;
   $("#iSt").textContent=`Encontrei ${Object.keys(r.P).length} produtos, ${r.AM.length} passos de manhã e ${WK.filter(d=>r.PM[d].s.length).length} noites com rotina. Confirma:`;
-  $("#iPrev").innerHTML=`<div class="off" style="font-size:14px"><b>Manhã:</b> ${r.AM.map(s=>s.p.map(id=>esc(r.P[id].n)).join(" ou ")).join(" → ")||"—"}<br>${Object.keys(r.AMD).map(d=>`<b>Manhã de ${DN[d].toLowerCase()}:</b> ${r.AMD[d].map(s=>s.p.map(id=>esc(r.P[id].n)).join(" ou ")).join(" → ")}<br>`).join("")}${WK.map(d=>`<b>${DN[d].slice(0,3)}</b> (${esc(r.PM[d].t)}): ${r.PM[d].s.map(s=>s.p.map(id=>esc(r.P[id].n)).join(" ou ")).join(" → ")||"—"}`).join("<br>")}</div><div class="btns" style="margin-top:10px"><button class="btn" type="button" data-save>Guardar perfil</button></div>`;
+  $("#iPrev").innerHTML=`<div class="off" style="font-size:14px"><b>Manhã:</b> ${r.AM.map(s=>s.p.map(id=>esc(r.P[id].n)).join(" ou ")+(s.o?" (opcional)":"")).join(" → ")||"—"}<br>${Object.keys(r.AMD).map(d=>`<b>Manhã de ${DN[d].toLowerCase()}:</b> ${r.AMD[d].map(s=>s.p.map(id=>esc(r.P[id].n)).join(" ou ")).join(" → ")}<br>`).join("")}${WK.map(d=>`<b>${DN[d].slice(0,3)}</b> (${esc(r.PM[d].t)}): ${r.PM[d].s.map(s=>s.p.map(id=>esc(r.P[id].n)).join(" ou ")).join(" → ")||"—"}`).join("<br>")}</div><div class="btns" style="margin-top:10px"><button class="btn" type="button" data-save>Guardar perfil</button></div>`;
   $("#iGo").textContent="Voltar a organizar";
  }catch(e){$("#iSt").textContent=e&&e.code==="rate_limited"?"Muitos pedidos seguidos — tenta daqui a um minuto.":e&&e.code==="not_granted"?"Sem autorização para usar a IA nesta vista.":"Não consegui ler a rotina. Escreve-a com um passo por linha e tenta de novo."}
  $("#iGo").disabled=false}
