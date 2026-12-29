@@ -157,6 +157,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .lab{font:600 13px/1 Inter,sans-serif;color:var(--mut);margin:18px 0 6px}
 .dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .dates label{display:grid;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
+.dates input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%}.dates input::-webkit-date-and-time-value{text-align:left}
+.pwa [data-ask]{display:none}
 .dates input,.dates select{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 10px;min-height:44px;width:100%}
 .exp{font-size:14px;background:var(--tea2);border-radius:12px;padding:10px 12px;margin:12px 0}
 .exp.bad{background:var(--cor2)}
